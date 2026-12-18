@@ -29,7 +29,7 @@ done
 if [ "$UNINSTALL" -eq 1 ]; then
   rm -rf /opt/antigravity /opt/antigravity-ide
   rm -f /usr/local/bin/antigravity /usr/local/bin/antigravity-ide
-  rm -f /usr/share/applications/antigravity.desktop /usr/share/applications/antigravity-ide.desktop
+  rm -f /usr/share/applications/antigravity-app.desktop /usr/share/applications/antigravity.desktop /usr/share/applications/antigravity-ide.desktop
   rm -f /usr/share/icons/hicolor/512x512/apps/antigravity.png /usr/share/icons/hicolor/512x512/apps/antigravity-ide.png
   update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
   echo "Removed. User settings in your home directory were left alone."
@@ -110,10 +110,13 @@ PY
 ICONS=/usr/share/icons/hicolor/512x512/apps
 mkdir -p "$ICONS" /usr/share/applications
 
-install_tarball "Antigravity" "Antigravity\.tar\.gz" "$APP_TOP" antigravity /opt/antigravity antigravity
+install_tarball "Antigravity" "Antigravity\.tar\.gz" "$APP_TOP" antigravity-app /opt/antigravity antigravity
 extract_asar_icon /opt/antigravity/app/resources/app.asar "$ICONS/antigravity.png" \
   || echo "Warning: could not extract icon" >&2
-cat > /usr/share/applications/antigravity.desktop <<DESKTOP
+# The filename must match `desktopName` in the app's package.json: Wayland
+# compositors use it to pair the window with its icon.
+rm -f /usr/share/applications/antigravity.desktop # name used before 2.42.0
+cat > /usr/share/applications/antigravity-app.desktop <<DESKTOP
 [Desktop Entry]
 Name=Antigravity
 Comment=Google Antigravity
@@ -122,8 +125,9 @@ Icon=antigravity
 Terminal=false
 Type=Application
 Categories=Development;IDE;
+MimeType=x-scheme-handler/antigravity;
 StartupNotify=true
-StartupWMClass=Antigravity
+StartupWMClass=antigravity-app
 DESKTOP
 
 if [ "$WANT_IDE" -eq 1 ]; then
