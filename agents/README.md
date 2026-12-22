@@ -174,19 +174,19 @@ run `make agents` again.
 
 ### 2. Planning
 
-- `/write-plan` — Rigorous TDD plan with exact file paths, real code in every step, and interface contracts between tasks.
+- `/plan-it` — Write a two-tier implementation plan with Ponytail ladder checks, line budgets, and tabular test specs.
+- `/pre-mortem` — Stress-test a proposed decision, architecture, or plan with a fresh-context `pre-mortem` subagent. (Model-invocable)
 
 ### 3. Implementation & Debugging
 
-- `implement-plan` — Implement an approved plan safely with testing, continuous validation, and atomic commits. (Model-invocable)
-- `/implement-orchestrate` — Implement an approved plan as an orchestrator: subagents implement each task, parallel subagents review it.
+- `build-it` — Implement an approved plan through disposable `implementer` subagents and parallel `code-reviewer` + `accretion-bouncer` gates. (Model-invocable)
 - `resolve-merge-conflict` — Resolve in-progress git merge/rebase conflicts cleanly. (Model-invocable)
-- `/one-by-one` — Execute a plan step-by-step with interactive checkpoints.
+- `/one-by-one` — Walk through findings, lists, or decisions interactively one item at a time.
 
 ### 4. Review & Quality
 
 - `code-review` — Aggressive maintainability review focused on structural simplification, deleting complexity, and type safety. (Model-invocable)
-- `/accretion-bouncer` — Audit recent changes or a branch diff for additive code bloat using the `accretion-bouncer` subagent.
+- `/accretion-bouncer` — Audit recent changes or a branch diff for additive code bloat with a fresh-context `accretion-bouncer` subagent.
 - `/github-code-review` — Fetch and review GitHub pull requests.
 - `walkthrough` — Generate a standalone interactive HTML walkthrough of local Git branch changes with inline comments and Copy-for-AI Markdown export. (Model-invocable)
 

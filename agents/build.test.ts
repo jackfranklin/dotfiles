@@ -422,8 +422,8 @@ describe('repository sources', () => {
     }
   });
 
-  it('only tell Claude to resume implementers with SendMessage and Antigravity with send_message', () => {
-    const skill = 'skills/implement-orchestrate/SKILL.md';
+  it('only tell Claude to resume reviewers with SendMessage and Antigravity with send_message', () => {
+    const skill = 'skills/build-it/SKILL.md';
     assert.match(output('claude', skill), /SendMessage/);
     assert.doesNotMatch(output('claude', skill), /send_message/);
     assert.match(output('antigravity', skill), /send_message/);
@@ -438,8 +438,8 @@ describe('repository sources', () => {
     const expected = [
       'accretion-bouncer.md',
       'code-reviewer.md',
-      'documentation-reviewer.md',
       'implementer.md',
+      'pre-mortem.md',
       'researcher.md',
       'scout.md',
     ];

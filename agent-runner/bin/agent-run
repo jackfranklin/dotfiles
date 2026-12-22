@@ -346,7 +346,7 @@ if [ -z "${RESUME}" ]; then
     echo "==> Checking issue #${ISSUE_NUMBER} is ready for implementation"
     if ! GH_TOKEN="${AGENT_RUNNER_GH_TOKEN}" gh issue view "${ISSUE_NUMBER}" --repo "${REPO}" --json labels --jq '.labels[].name' | grep -qx 'ready-for-impl'; then
       echo "Issue #${ISSUE_NUMBER} does not have the ready-for-impl label." >&2
-      echo "Run --investigate and then use /write-plan with a human to create and approve the formal plan first." >&2
+      echo "Run --investigate and then use /plan-it with a human to create and approve the formal plan first." >&2
       exit 1
     fi
 
