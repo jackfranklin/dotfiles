@@ -254,7 +254,14 @@ export async function computeWorktreeDiff(
   const [trackedDiff, statusOutput] = await Promise.all([
     runGit(
       repoDir,
-      ['diff', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', mergeBase],
+      [
+        'diff',
+        '--no-color',
+        '--no-ext-diff',
+        '--src-prefix=a/',
+        '--dst-prefix=b/',
+        mergeBase,
+      ],
       { execFileImpl },
     ),
     runGit(
@@ -299,6 +306,8 @@ export async function computeWorktreeDiff(
   };
 }
 
+const VALID_ANNOTATION_KINDS = new Set(['why', 'guard', 'contract']);
+
 /**
  * Validates the walkthrough JSON payload and ensures 100% file accounting against `modifiedFiles`.
  */
@@ -315,25 +324,59 @@ export function validateWalkthroughPayload(payload, modifiedFiles) {
     );
   }
 
+  const modifiedSet = new Set(modifiedFiles);
   const covered = new Set();
-  for (const chapter of payload.walkthrough) {
+  const seenChapterIds = new Set();
+
+  for (const [cIdx, chapter] of payload.walkthrough.entries()) {
     if (!chapter || typeof chapter !== 'object') {
       throw new ValidationError('Each walkthrough chapter must be an object.');
     }
     if (typeof chapter.title !== 'string' || !chapter.title.trim()) {
       throw new ValidationError('Each walkthrough chapter requires a title.');
     }
+    const chapterId = chapter.id ?? `chapter-${cIdx + 1}`;
+    if (typeof chapterId !== 'string' || !chapterId.trim()) {
+      throw new ValidationError(
+        `Chapter "${chapter.title}" has an invalid id.`,
+      );
+    }
+    if (seenChapterIds.has(chapterId)) {
+      throw new ValidationError(`Duplicate chapter id "${chapterId}".`);
+    }
+    seenChapterIds.add(chapterId);
+
     if (!Array.isArray(chapter.hunks) || chapter.hunks.length === 0) {
       throw new ValidationError(
         `Chapter "${chapter.title}" requires a non-empty hunks array.`,
       );
     }
-    for (const hunk of chapter.hunks) {
+
+    const seenHunkIds = new Set();
+    for (const [hIdx, hunk] of chapter.hunks.entries()) {
       if (typeof hunk?.file !== 'string' || !hunk.file.trim()) {
         throw new ValidationError(
           `Chapter "${chapter.title}" contains a hunk without a file path.`,
         );
       }
+      if (!modifiedSet.has(hunk.file)) {
+        throw new ValidationError(
+          `Hunk in "${chapter.title}" references unknown file "${hunk.file}" not in modifiedFiles.`,
+        );
+      }
+      const hunkId = hunk.id ?? `hunk-${cIdx + 1}-${hIdx + 1}`;
+      if (typeof hunkId !== 'string' || !hunkId.trim()) {
+        throw new ValidationError(
+          `Hunk for "${hunk.file}" has an invalid id.`,
+        );
+      }
+      if (seenHunkIds.has(hunkId)) {
+        throw new ValidationError(
+          `Duplicate hunk id "${hunkId}" in chapter "${chapterId}".`,
+        );
+      }
+      seenHunkIds.add(hunkId);
+
       if (
         !Number.isSafeInteger(hunk.startLine) ||
         !Number.isSafeInteger(hunk.endLine) ||
@@ -349,6 +392,43 @@ export function validateWalkthroughPayload(payload, modifiedFiles) {
           `Hunk for "${hunk.file}" requires a non-empty whyItMatters.`,
         );
       }
+      if (hunk.annotations !== undefined) {
+        if (!Array.isArray(hunk.annotations)) {
+          throw new ValidationError(
+            `Hunk for "${hunk.file}" annotations must be an array when provided.`,
+          );
+        }
+        for (const ann of hunk.annotations) {
+          if (!ann || typeof ann !== 'object') {
+            throw new ValidationError(
+              `Annotation in "${hunk.file}" must be an object.`,
+            );
+          }
+          if (
+            !Number.isSafeInteger(ann.startLine) ||
+            !Number.isSafeInteger(ann.endLine) ||
+            ann.startLine < 1 ||
+            ann.endLine < ann.startLine
+          ) {
+            throw new ValidationError(
+              `Annotation in "${hunk.file}" has invalid startLine/endLine (${ann.startLine}..${ann.endLine}).`,
+            );
+          }
+          if (
+            ann.kind !== undefined &&
+            !VALID_ANNOTATION_KINDS.has(ann.kind)
+          ) {
+            throw new ValidationError(
+              `Annotation in "${hunk.file}" has invalid kind "${ann.kind}".`,
+            );
+          }
+          if (typeof ann.body !== 'string' || !ann.body.trim()) {
+            throw new ValidationError(
+              `Annotation in "${hunk.file}" requires a non-empty body.`,
+            );
+          }
+        }
+      }
       covered.add(hunk.file);
     }
   }
@@ -361,6 +441,11 @@ export function validateWalkthroughPayload(payload, modifiedFiles) {
       if (typeof entry?.file !== 'string' || !entry.file.trim()) {
         throw new ValidationError(
           'Each mechanical entry requires a file path.',
+        );
+      }
+      if (!modifiedSet.has(entry.file)) {
+        throw new ValidationError(
+          `Mechanical entry references unknown file "${entry.file}" not in modifiedFiles.`,
         );
       }
       covered.add(entry.file);
@@ -441,7 +526,18 @@ function resolveChapterHunk(hunk, parsedDiffByFile) {
     return ghEnd >= hunk.startLine && ghStart <= hunk.endLine;
   });
   const selectedGitHunks = overlapping.length > 0 ? overlapping : fileDiff.hunks;
-  const combinedLines = selectedGitHunks.flatMap((gh) => gh.lines);
+  const combinedLines = [];
+  for (let i = 0; i < selectedGitHunks.length; i++) {
+    if (i > 0) {
+      combinedLines.push({
+        type: 'gap',
+        oldLine: null,
+        newLine: null,
+        text: selectedGitHunks[i].header,
+      });
+    }
+    combinedLines.push(...selectedGitHunks[i].lines);
+  }
   const sliced = sliceDiffLinesToRange(combinedLines, {
     startLine: hunk.startLine,
     endLine: hunk.endLine,
@@ -483,6 +579,10 @@ export function renderWalkthroughHtml({ diffBundle, payload, assetsDir }) {
   const resolvedAssetsDir =
     assetsDir || path.join(import.meta.dirname, '..', 'assets');
   const css = fs.readFileSync(path.join(resolvedAssetsDir, 'viewer.css'), 'utf8');
+  const highlightJs = fs.readFileSync(
+    path.join(resolvedAssetsDir, 'highlight.js'),
+    'utf8',
+  );
   const js = fs.readFileSync(path.join(resolvedAssetsDir, 'viewer.js'), 'utf8');
 
   const chapters = payload.walkthrough.map((chapter, cIdx) => ({
@@ -536,8 +636,10 @@ ${css}
 </head>
 <body>
   <div id="app"></div>
+  <div id="toast-root" aria-live="polite"></div>
   <script type="application/json" id="walkthrough-data">${escapeJsonForScript(data)}</script>
   <script>
+${highlightJs}
 ${js}
   </script>
 </body>

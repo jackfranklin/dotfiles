@@ -268,7 +268,7 @@ export function parseUnifiedDiff(diffText) {
 /**
  * Slices a hunk's diff lines to the padded `[startLine - pad, endLine + pad]` new-line window
  * while keeping adjacent boundary deletions attached.
- * Treats `(1, 1)` as an unsliced whole-hunk sentinel for deleted, empty, or binary files.
+ * Deleted-only hunks (where all lines have `newLine === null`) fall back to the full hunk.
  * @param {Array<Object>} lines Unified diff lines.
  * @param {{ startLine?: number, endLine?: number, padLines?: number }} [range={}] Target line window.
  * @return {{ lines: Array<Object>, hiddenBefore: number, hiddenAfter: number }} Sliced lines and hidden counts.
@@ -284,8 +284,7 @@ export function sliceDiffLinesToRange(
     !Number.isSafeInteger(startLine) ||
     !Number.isSafeInteger(endLine) ||
     startLine < 1 ||
-    endLine < startLine ||
-    (startLine === 1 && endLine === 1)
+    endLine < startLine
   ) {
     return { lines: [...lines], hiddenBefore: 0, hiddenAfter: 0 };
   }

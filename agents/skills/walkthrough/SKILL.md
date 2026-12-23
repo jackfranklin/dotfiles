@@ -51,14 +51,14 @@ Write a single JSON object (no Markdown fences around the file content):
           "file": "path/relative/to/repo.ts",
           "startLine": 10,
           "endLine": 42,
-          "whyItMatters": "Concise explanation of what this hunk changes and why.",
+          "whyItMatters": "Why this change is needed: the problem it solves, tradeoff chosen, or constraint it enforces (never a summary of what the code does).",
           "annotations": [
             {
               "startLine": 14,
               "endLine": 21,
               "kind": "why",
               "title": "Short margin note title",
-              "body": "Why these lines exist."
+              "body": "Why this approach or invariant is needed (not what the lines do)."
             }
           ]
         }
@@ -77,7 +77,8 @@ Write a single JSON object (no Markdown fences around the file content):
 ### Authoring Rules
 
 - **Chapters**: Produce 2–5 ordered chapters telling a coherent story (core model/data changes first, call sites/UI next, tests last). Use 1 chapter only for single-concern 1-file changes.
-- **Strict nested `hunks[]`**: Every entry in `walkthrough` must contain a non-empty `hunks` array with 1-based **new-file (`+` side)** integer `startLine >= 1`, `endLine >= startLine` (use `1, 1` for binary, empty, or deleted files), and non-empty `whyItMatters`.
+- **Strict nested `hunks[]`**: Every entry in `walkthrough` must contain a non-empty `hunks` array with 1-based **new-file (`+` side)** integer `startLine >= 1`, `endLine >= startLine` (use `1, 1` for binary, empty, or deleted files), and a non-empty `whyItMatters`.
+- **Motivation, not narration**: Write `whyItMatters` (and `annotations[].body`) to explain *why* the change exists — the problem it prevents, tradeoff chosen, or requirement it satisfies. Never restate what is already obvious from reading the diff (e.g. write *"Caps telemetry memory under traffic spikes without adding a metrics backend"*, not *"Adds a 500-entry buffer for throttle events"*).
 - **Tight hunk line ranges**: Scope each hunk's `startLine` and `endLine` tightly to the lines that belong to that chapter (the viewer slices large Git hunks to this range by default).
-- **Line-anchored margin `annotations[]`**: Add 1–4 optional `annotations` on non-trivial hunks (> ~15 lines) with 1-based **new-file (`+` side)** integer bounds (`1 <= startLine <= endLine`) to explain key invariants (`"why"`), security/edge-case checks (`"guard"`), or API/call-site boundaries (`"contract"`). Keep each annotation body to 1–2 crisp sentences.
+- **Line-anchored margin `annotations[]`**: Add 1–4 optional `annotations` on non-trivial hunks (> ~15 lines) with 1-based **new-file (`+` side)** integer bounds (`1 <= startLine <= endLine`) to call out non-obvious invariants (`"why"`), failure modes prevented (`"guard"`), or caller/API guarantees (`"contract"`). Keep each annotation body to 1–2 crisp sentences.
 - **Exhaustive 100% file accounting**: Every path in `modifiedFiles` (or present in `<diffPath>`) must appear at least once in either `walkthrough[].hunks[].file` or `mechanical[].file`. Place build wiring, imports-only edits, formatting, and trivial renames in `mechanical`.
