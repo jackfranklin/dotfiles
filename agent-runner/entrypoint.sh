@@ -292,9 +292,9 @@ One concise recommendation, explicitly marked as a hypothesis rather than an app
 At most three genuine human design decisions. Give compact options and a recommendation only where it helps. Move non-blocking observations into Key findings or Deferred work.
 
 ## Deferred work
-Briefly name work intentionally left for /write-plan or follow-on issues.
+Briefly name work intentionally left for /plan-it or follow-on issues.
 
-Do not include a detailed implementation outline, validation/test plan, exhaustive code inventory, or restatement of issue requirements. Do not describe unresolved choices as settled. This report is input for a human to turn into a formal, approved plan with /write-plan, not a ready-for-implementation plan.
+Do not include a detailed implementation outline, validation/test plan, exhaustive code inventory, or restatement of issue requirements. Do not describe unresolved choices as settled. This report is input for a human to turn into a formal, approved plan with /plan-it, not a ready-for-implementation plan.
 
 You are running in read-only plan mode. Do not attempt to write a file, post a GitHub comment, add or remove labels, or use any other command with side effects. The runner will save and publish your final response after this session exits.
 

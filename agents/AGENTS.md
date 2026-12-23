@@ -5,9 +5,10 @@
 Custom skills and subagents are shared between Claude Code, Pi, and Antigravity.
 Their only sources are `~/dotfiles/agents/skills/<name>/` and
 `~/dotfiles/agents/subagents/<name>.md`. The copies in `~/.claude/skills`,
-`~/.claude/agents`, `~/.pi/agent/skills`, `~/.pi/agent/agents`, and
-`~/.gemini/config/skills` are generated and read-only. To add or change one,
-edit the source, run `make -C ~/dotfiles agents`, then reload the harness.
+`~/.claude/agents`, `~/.pi/agent/skills`, `~/.pi/agent/agents`,
+`~/.gemini/config/skills`, and `~/.gemini/config/plugins/dotfiles-agents` are
+generated and read-only. To add or change one, edit the source, run
+`make -C ~/dotfiles agents`, then reload the harness.
 Read `~/dotfiles/agents/README.md` first for the source format and the
 `{{#claude}}` / `{{#pi}}` / `{{#antigravity}}` template syntax.
 

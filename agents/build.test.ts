@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { before, describe, it } from 'node:test';
-import { build, type BuildOptions } from './build.ts';
+import { ANTIGRAVITY_PLUGIN_NAME, build, type BuildOptions } from './build.ts';
 import { BuildError, HARNESSES } from './transform.ts';
 
 function setup(): BuildOptions & { root: string } {
@@ -23,6 +23,7 @@ function setup(): BuildOptions & { root: string } {
       },
       antigravity: {
         skills: path.join(root, 'antigravity/skills'),
+        plugins: path.join(root, 'antigravity/plugins'),
       },
     },
   };
@@ -140,6 +141,25 @@ describe('build', () => {
       read(path.join(options.distDir, 'pi/agents/helper.md')),
       new RegExp(`skills: "${options.targets.pi.skills}/alpha/SKILL.md"`),
     );
+    const agyAgent = path.join(
+      options.distDir,
+      `antigravity/plugins/${ANTIGRAVITY_PLUGIN_NAME}/agents/helper.md`,
+    );
+    assert.match(read(agyAgent), /^subagent: true$/m);
+    assert.match(read(agyAgent), /^mainAgent: false$/m);
+    assert.match(read(agyAgent), /^tools: \[read_file\]$/m);
+    assert.equal(mode(agyAgent), 0o444);
+    assert.equal(
+      JSON.parse(
+        read(
+          path.join(
+            options.distDir,
+            `antigravity/plugins/${ANTIGRAVITY_PLUGIN_NAME}/plugin.json`,
+          ),
+        ),
+      ).name,
+      ANTIGRAVITY_PLUGIN_NAME,
+    );
 
     assert.equal(
       linkTarget(path.join(options.targets.claude.skills, 'alpha')),
@@ -148,6 +168,15 @@ describe('build', () => {
     assert.equal(
       linkTarget(path.join(options.targets.antigravity.skills, 'alpha')),
       path.join(options.distDir, 'antigravity/skills/alpha'),
+    );
+    assert.equal(
+      linkTarget(
+        path.join(options.targets.antigravity.plugins!, ANTIGRAVITY_PLUGIN_NAME),
+      ),
+      path.join(
+        options.distDir,
+        `antigravity/plugins/${ANTIGRAVITY_PLUGIN_NAME}`,
+      ),
     );
     assert.equal(
       linkTarget(path.join(options.targets.pi.agents, 'helper.md')),
@@ -179,6 +208,7 @@ describe('build', () => {
     const result = build(options);
 
     assert.deepEqual(result.pruned.sort(), [
+      `antigravity/plugins/${ANTIGRAVITY_PLUGIN_NAME}`,
       'antigravity/skills/beta',
       'claude/agents/helper.md',
       'claude/skills/beta',
@@ -422,8 +452,8 @@ describe('repository sources', () => {
     }
   });
 
-  it('only tell Claude to resume implementers with SendMessage and Antigravity with send_message', () => {
-    const skill = 'skills/implement-orchestrate/SKILL.md';
+  it('only tell Claude to resume reviewers with SendMessage and Antigravity with send_message', () => {
+    const skill = 'skills/build-it/SKILL.md';
     assert.match(output('claude', skill), /SendMessage/);
     assert.doesNotMatch(output('claude', skill), /send_message/);
     assert.match(output('antigravity', skill), /send_message/);
@@ -432,14 +462,19 @@ describe('repository sources', () => {
   });
 
   const agent = (harness: string, name: string) =>
-    output(harness, `agents/${name}.md`);
+    harness === 'antigravity'
+      ? output(
+          'antigravity',
+          `plugins/${ANTIGRAVITY_PLUGIN_NAME}/agents/${name}.md`,
+        )
+      : output(harness, `agents/${name}.md`);
 
-  it('exist for both harnesses', () => {
+  it('exist for all harnesses', () => {
     const expected = [
       'accretion-bouncer.md',
       'code-reviewer.md',
-      'documentation-reviewer.md',
       'implementer.md',
+      'pre-mortem.md',
       'researcher.md',
       'scout.md',
     ];
@@ -449,6 +484,39 @@ describe('repository sources', () => {
         expected,
       );
     }
+    assert.deepEqual(
+      fs
+        .readdirSync(
+          path.join(
+            options.distDir,
+            'antigravity',
+            'plugins',
+            ANTIGRAVITY_PLUGIN_NAME,
+            'agents',
+          ),
+        )
+        .sort(),
+      expected,
+    );
+  });
+
+  it('give Antigravity reviewers read-only tools and point at Antigravity skills', () => {
+    const reviewer = agent('antigravity', 'code-reviewer');
+    assert.match(reviewer, /^subagent: true$/m);
+    assert.match(reviewer, /^mainAgent: false$/m);
+    assert.match(reviewer, /^tools: \[read_file, run_command, manage_task\]$/m);
+    assert.doesNotMatch(reviewer, /write_file|edit_file/);
+    assert.ok(
+      reviewer.includes(
+        `${options.targets.antigravity.skills}/code-review/references/checklist.md`,
+      ),
+    );
+    const impl = agent('antigravity', 'implementer');
+    assert.match(
+      impl,
+      /^tools: \[read_file, write_file, edit_file, run_command, manage_task, search_web\]$/m,
+    );
+    assert.ok(!impl.includes('## Delegation'));
   });
 
   it('give the Claude code-reviewer read-only tools and the code-review skill', () => {
