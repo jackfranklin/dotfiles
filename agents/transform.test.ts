@@ -4,6 +4,7 @@ import {
   BuildError,
   insertHeader,
   parseSubagent,
+  renderAntigravitySubagent,
   renderClaudeSubagent,
   renderPiSubagent,
   renderTemplate,
@@ -284,6 +285,32 @@ describe('renderPiSubagent', () => {
         'skills: "/home/u/.pi/agent/skills/code-review/SKILL.md"',
         'subagent_agents: "scout, researcher"',
         'retry_after_tools: true',
+        '---',
+        '<!-- generated -->',
+        '',
+        'You are a helper.\n',
+      ].join('\n'),
+    );
+  });
+});
+
+describe('renderAntigravitySubagent', () => {
+  it('maps canonical tools to Antigravity tools and sets subagent flags', () => {
+    const agent = parseSubagent(fullSubagent, 'helper', 'label');
+    const output = renderAntigravitySubagent(
+      agent,
+      agent.body,
+      '<!-- generated -->',
+    );
+    assert.equal(
+      output,
+      [
+        '---',
+        'name: helper',
+        'description: "Does things: carefully, with \\"quotes\\""',
+        'subagent: true',
+        'mainAgent: false',
+        'tools: [read_file, run_command, manage_task]',
         '---',
         '<!-- generated -->',
         '',

@@ -22,7 +22,7 @@ Do not prime the subagent with arguments defending the proposal.
 
 ## Step 2: Dispatch the `pre-mortem` Subagent
 
-Invoke `pre-mortem` ({{#claude}}using the `Agent` tool with `subagent_type: "pre-mortem"`{{/claude}}{{#pi}}using the `subagent` tool with `agent: "pre-mortem"`{{/pi}}{{#antigravity}}using `invoke_subagent` with `TypeName: "self"` and `Role: "Pre-Mortem Reviewer"`{{/antigravity}}) with the neutral brief from Step 1.
+Invoke `pre-mortem` ({{#claude}}using the `Agent` tool with `subagent_type: "pre-mortem"`{{/claude}}{{#pi}}using the `subagent` tool with `agent: "pre-mortem"`{{/pi}}{{#antigravity}}using `invoke_subagent` with `TypeName: "pre-mortem"` and `Role: "Pre-Mortem Reviewer"`{{/antigravity}}) with the neutral brief from Step 1.
 
 *Completion criterion*: The `pre-mortem` subagent returns `0–3` ranked failure points and `0–3` gate questions, or `"No material failure modes found."` (Null Action).
 

@@ -3,8 +3,9 @@
 Every custom skill and subagent is written once in this folder and generated
 for Claude Code, Pi, and Antigravity. Do not edit `~/.claude/skills`,
 `~/.claude/agents`, `~/.pi/agent/skills`, `~/.pi/agent/agents`,
-`~/.gemini/config/skills` or `agents/dist/` — they are generated, read-only, and
-overwritten by the next build.
+`~/.gemini/config/skills`, `~/.gemini/config/plugins/dotfiles-agents`, or
+`agents/dist/` — they are generated, read-only, and overwritten by the next
+build.
 
 ```
 agents/
@@ -35,15 +36,16 @@ The build needs Node ≥ 24 (native TypeScript).
    read-only; edits to them fail instead of being lost.
 4. Links each item into its install directory with an absolute symlink:
 
-   | Output                             | Linked into                |
-   | ---------------------------------- | -------------------------- |
-   | `dist/claude/skills/<name>/`       | `~/.claude/skills/`        |
-   | `dist/claude/agents/<name>.md`     | `~/.claude/agents/`        |
-   | `dist/pi/skills/<name>/`           | `~/.pi/agent/skills/`      |
-   | `dist/pi/agents/<name>.md`         | `~/.pi/agent/agents/`      |
-   | `dist/antigravity/skills/<name>/`  | `~/.gemini/config/skills/` |
+   | Output                                       | Linked into                 |
+   | -------------------------------------------- | --------------------------- |
+   | `dist/claude/skills/<name>/`                 | `~/.claude/skills/`         |
+   | `dist/claude/agents/<name>.md`               | `~/.claude/agents/`         |
+   | `dist/pi/skills/<name>/`                     | `~/.pi/agent/skills/`       |
+   | `dist/pi/agents/<name>.md`                   | `~/.pi/agent/agents/`       |
+   | `dist/antigravity/skills/<name>/`            | `~/.gemini/config/skills/`  |
+   | `dist/antigravity/plugins/dotfiles-agents/`  | `~/.gemini/config/plugins/` |
 
-   *(Antigravity uses built-in or session-defined subagents or packaged plugins rather than loose markdown files in an agents directory, so only its skills are generated and linked).*
+   *(Antigravity loads custom subagents from a plugin's `agents/` directory, so `make agents` packages `subagents/*.md` into the generated `dotfiles-agents` plugin and symlinks it into `~/.gemini/config/plugins/`).*
 
 5. Removes links that point into `dist/` but whose source is gone. Anything
    else in the install directories (claude.ai's `synced/` skills, skills
@@ -78,19 +80,19 @@ with the template syntax below.
 | `pi-subagent-agents`   | no       | comma list of subagents this one may spawn in Pi; requires the `subagent` tool                                                     |
 | `pi-retry-after-tools` | no       | `true` only for read-only agents that are safe to replay after using tools                                                         |
 
-| Canonical tool | Claude Code | Pi         |
-| -------------- | ----------- | ---------- |
-| `read`         | Read        | read       |
-| `write`        | Write       | write      |
-| `edit`         | Edit        | edit       |
-| `grep`         | Grep        | grep       |
-| `find`         | Glob        | find, ls   |
-| `bash`         | Bash        | bash       |
-| `web_search`   | WebSearch   | web_search |
-| `web_fetch`    | WebFetch    | web_fetch  |
-| `subagent`     | _(none)_    | subagent   |
+| Canonical tool | Claude Code | Pi         | Antigravity                |
+| -------------- | ----------- | ---------- | -------------------------- |
+| `read`         | Read        | read       | `read_file`                |
+| `write`        | Write       | write      | `write_file`               |
+| `edit`         | Edit        | edit       | `edit_file`                |
+| `grep`         | Grep        | grep       | `read_file`                |
+| `find`         | Glob        | find, ls   | `read_file`                |
+| `bash`         | Bash        | bash       | `run_command`, `manage_task` |
+| `web_search`   | WebSearch   | web_search | `search_web`               |
+| `web_fetch`    | WebFetch    | web_fetch  | `search_web`               |
+| `subagent`     | _(none)_    | subagent   | _(none)_                   |
 
-Claude subagents cannot spawn subagents, so `subagent` is dropped for Claude.
+Claude and Antigravity subagents do not receive nested subagent spawning here, so `subagent` is dropped for both.
 
 ## Template syntax
 

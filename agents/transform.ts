@@ -6,30 +6,29 @@
 export type Harness = 'claude' | 'pi' | 'antigravity';
 export const HARNESSES: readonly Harness[] = ['claude', 'pi', 'antigravity'];
 
-export type SubagentHarness = 'claude' | 'pi';
-
-export type CanonicalTool =
-  | 'read'
-  | 'write'
-  | 'edit'
-  | 'grep'
-  | 'find'
-  | 'bash'
-  | 'web_search'
-  | 'web_fetch'
-  | 'subagent';
-
-// Claude subagents cannot spawn subagents, so `subagent` maps to nothing there.
-const TOOL_NAMES: Record<CanonicalTool, Record<SubagentHarness, string[]>> = {
-  read: { claude: ['Read'], pi: ['read'] },
-  write: { claude: ['Write'], pi: ['write'] },
-  edit: { claude: ['Edit'], pi: ['edit'] },
-  grep: { claude: ['Grep'], pi: ['grep'] },
-  find: { claude: ['Glob'], pi: ['find', 'ls'] },
-  bash: { claude: ['Bash'], pi: ['bash'] },
-  web_search: { claude: ['WebSearch'], pi: ['web_search'] },
-  web_fetch: { claude: ['WebFetch'], pi: ['web_fetch'] },
-  subagent: { claude: [], pi: ['subagent'] },
+// Claude and Antigravity subagents do not receive nested subagent spawning here.
+const TOOL_NAMES: Record<CanonicalTool, Record<Harness, string[]>> = {
+  read: { claude: ['Read'], pi: ['read'], antigravity: ['read_file'] },
+  write: { claude: ['Write'], pi: ['write'], antigravity: ['write_file'] },
+  edit: { claude: ['Edit'], pi: ['edit'], antigravity: ['edit_file'] },
+  grep: { claude: ['Grep'], pi: ['grep'], antigravity: ['read_file'] },
+  find: { claude: ['Glob'], pi: ['find', 'ls'], antigravity: ['read_file'] },
+  bash: {
+    claude: ['Bash'],
+    pi: ['bash'],
+    antigravity: ['run_command', 'manage_task'],
+  },
+  web_search: {
+    claude: ['WebSearch'],
+    pi: ['web_search'],
+    antigravity: ['search_web'],
+  },
+  web_fetch: {
+    claude: ['WebFetch'],
+    pi: ['web_fetch'],
+    antigravity: ['search_web'],
+  },
+  subagent: { claude: [], pi: ['subagent'], antigravity: [] },
 };
 
 const CLAUDE_MODELS = ['sonnet', 'opus', 'haiku', 'inherit'] as const;
@@ -193,7 +192,7 @@ function parseList(value: string): string[] {
     .filter(Boolean);
 }
 
-function mapTools(tools: CanonicalTool[], harness: SubagentHarness): string[] {
+function mapTools(tools: CanonicalTool[], harness: Harness): string[] {
   return [...new Set(tools.flatMap((tool) => TOOL_NAMES[tool][harness]))];
 }
 
@@ -331,6 +330,21 @@ export function renderPiSubagent(
   if (agent.piRetryAfterTools !== undefined) {
     lines.push(`retry_after_tools: ${agent.piRetryAfterTools}`);
   }
+  return document(lines, header, renderedBody);
+}
+
+export function renderAntigravitySubagent(
+  agent: SubagentSource,
+  renderedBody: string,
+  header: string,
+): string {
+  const lines = [
+    `name: ${agent.name}`,
+    `description: ${JSON.stringify(agent.description)}`,
+    'subagent: true',
+    'mainAgent: false',
+    `tools: [${mapTools(agent.tools, 'antigravity').join(', ')}]`,
+  ];
   return document(lines, header, renderedBody);
 }
 

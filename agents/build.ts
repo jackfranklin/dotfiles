@@ -11,6 +11,7 @@ import {
   HARNESSES,
   insertHeader,
   parseSubagent,
+  renderAntigravitySubagent,
   renderClaudeSubagent,
   renderPiSubagent,
   renderTemplate,
@@ -22,6 +23,7 @@ import {
 export interface InstallTargets {
   skills: string;
   agents?: string;
+  plugins?: string;
 }
 
 export interface BuildOptions {
@@ -37,7 +39,8 @@ export interface BuildResult {
 }
 
 type Kind = keyof InstallTargets;
-const KINDS: readonly Kind[] = ['skills', 'agents'];
+const KINDS: readonly Kind[] = ['skills', 'agents', 'plugins'];
+export const ANTIGRAVITY_PLUGIN_NAME = 'dotfiles-agents';
 
 interface OutputFile {
   content: string | Buffer;
@@ -60,6 +63,7 @@ export function defaultOptions(): BuildOptions {
       },
       antigravity: {
         skills: path.join(home, '.gemini', 'config', 'skills'),
+        plugins: path.join(home, '.gemini', 'config', 'plugins'),
       },
     },
   };
@@ -230,11 +234,61 @@ function renderAll(options: BuildOptions) {
         mode: 0o444,
       });
     }
+    if (options.targets.antigravity?.plugins) {
+      outputs.set(
+        path.join(
+          'antigravity',
+          'plugins',
+          ANTIGRAVITY_PLUGIN_NAME,
+          'agents',
+          `${agent.name}.md`,
+        ),
+        {
+          content: renderAntigravitySubagent(
+            agent,
+            renderTemplate(
+              agent.body,
+              'antigravity',
+              options.targets.antigravity.skills,
+              label,
+            ),
+            generatedHeader,
+          ),
+          mode: 0o444,
+        },
+      );
+    }
+  }
+
+  if (subagents.length > 0 && options.targets.antigravity?.plugins) {
+    outputs.set(
+      path.join(
+        'antigravity',
+        'plugins',
+        ANTIGRAVITY_PLUGIN_NAME,
+        'plugin.json',
+      ),
+      {
+        content:
+          JSON.stringify(
+            {
+              name: ANTIGRAVITY_PLUGIN_NAME,
+              displayName: 'Dotfiles Agents',
+              description:
+                'Shared subagents generated from dotfiles agents/subagents.',
+            },
+            null,
+            2,
+          ) + '\n',
+        mode: 0o444,
+      },
+    );
   }
 
   const items: Record<Kind, string[]> = {
     skills: skillNames,
     agents: subagentNames.map((name) => `${name}.md`),
+    plugins: subagentNames.length > 0 ? [ANTIGRAVITY_PLUGIN_NAME] : [],
   };
   return { outputs, items, skillNames, subagentNames };
 }
@@ -370,6 +424,9 @@ export function build(input: BuildOptions): BuildResult {
         ...(harnessTargets.agents
           ? { agents: path.resolve(harnessTargets.agents) }
           : {}),
+        ...(harnessTargets.plugins
+          ? { plugins: path.resolve(harnessTargets.plugins) }
+          : {}),
       };
     }
   }
@@ -390,7 +447,7 @@ if (import.meta.main) {
   try {
     const result = build(defaultOptions());
     console.log(
-      `Built ${result.skills.length} skills for ${HARNESSES.join(', ')} and ${result.subagents.length} subagents for claude and pi.`,
+      `Built ${result.skills.length} skills and ${result.subagents.length} subagents for ${HARNESSES.join(', ')}.`,
     );
     for (const name of result.pruned) console.log(`Pruned ${name}`);
   } catch (error) {
