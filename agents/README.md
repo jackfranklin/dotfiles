@@ -187,6 +187,7 @@ run `make agents` again.
 
 - `code-review` — Aggressive maintainability review focused on structural simplification, deleting complexity, and type safety. (Model-invocable)
 - `/github-code-review` — Fetch and review GitHub pull requests.
+- `walkthrough` — Generate a standalone interactive HTML walkthrough of local Git branch changes with inline comments and Copy-for-AI Markdown export. (Model-invocable)
 
 ### 5. Communication & Clarification
 
